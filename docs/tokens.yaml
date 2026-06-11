@@ -1,0 +1,383 @@
+# Advezo Design Tokens v1.0
+# Data: 2026-06-08
+# Stack: Next.js 15 + Tailwind CSS
+# Modo primário: Light. Dark mode via classe .dark (Tailwind).
+
+meta:
+  product: Advezo
+  version: "1.0"
+  description: >
+    Sistema de tokens baseado em Zinc (neutros) + Indigo (brand accent).
+    Inspiração: Linear, Vercel Dashboard, Stripe.
+    Filosofia: densidade sem ruído, hierarquia clara, dados legíveis.
+
+# ─────────────────────────────────────────
+# CORES
+# ─────────────────────────────────────────
+colors:
+
+  # Brand — Indigo (profissional, técnico, confiável)
+  brand:
+    "50":  "#EEF2FF"
+    "100": "#E0E7FF"
+    "200": "#C7D2FE"
+    "300": "#A5B4FC"
+    "400": "#818CF8"
+    "500": "#6366F1"   # primary — buttons, links, active states
+    "600": "#4F46E5"   # hover
+    "700": "#4338CA"   # pressed / active strong
+    "800": "#3730A3"
+    "900": "#312E81"
+
+  # Neutral — Zinc (leve, sem tom azulado excessivo)
+  zinc:
+    "50":  "#FAFAFA"   # page background
+    "100": "#F4F4F5"   # sidebar, nav, subtle bg
+    "200": "#E4E4E7"   # borders, dividers
+    "300": "#D4D4D8"   # strong border, disabled
+    "400": "#A1A1AA"   # placeholder, icon inactive
+    "500": "#71717A"   # secondary text
+    "600": "#52525B"   # body text
+    "700": "#3F3F46"   # strong body
+    "800": "#27272A"   # heading
+    "900": "#18181B"   # max contrast
+
+  # Status semântico — Monitor de verbas
+  success:
+    "50":  "#F0FDF4"
+    "100": "#DCFCE7"
+    "200": "#BBF7D0"
+    "500": "#22C55E"   # saldo saudável (0–60% consumido)
+    "600": "#16A34A"   # hover
+    "700": "#15803D"   # texto em fundo claro
+    "900": "#14532D"
+
+  warning:
+    "50":  "#FFFBEB"
+    "100": "#FEF3C7"
+    "200": "#FDE68A"
+    "500": "#F59E0B"   # atenção (61–85% consumido)
+    "600": "#D97706"
+    "700": "#B45309"
+    "900": "#78350F"
+
+  danger:
+    "50":  "#FFF1F2"
+    "100": "#FFE4E6"
+    "200": "#FECDD3"
+    "500": "#F43F5E"   # crítico (>86% consumido ou erro)
+    "600": "#E11D48"
+    "700": "#BE123C"
+    "900": "#881337"
+
+  info:
+    "50":  "#EFF6FF"
+    "100": "#DBEAFE"
+    "500": "#3B82F6"
+    "600": "#2563EB"
+    "700": "#1D4ED8"
+
+  # Aliases semânticos (usar estes nos componentes, nunca hardcode)
+  semantic:
+    # Backgrounds
+    bg-page:       "zinc.50"        # fundo de página
+    bg-surface:    "#FFFFFF"        # cards, modais, painéis
+    bg-subtle:     "zinc.100"       # sidebar, header, áreas recuadas
+    bg-muted:      "zinc.200"       # inputs não focados, placeholders
+    bg-overlay:    "rgba(0,0,0,0.4)" # fundo de modal/drawer
+
+    # Borders
+    border-default: "zinc.200"      # borda padrão de card/input
+    border-strong:  "zinc.300"      # divisórias visíveis
+    border-focus:   "brand.500"     # borda de input em foco
+
+    # Text
+    text-primary:   "zinc.900"      # títulos, valores numéricos importantes
+    text-secondary: "zinc.600"      # labels, descrições, corpo
+    text-tertiary:  "zinc.400"      # placeholders, metadados, datas
+    text-disabled:  "zinc.300"
+    text-inverse:   "#FFFFFF"       # texto sobre fundos escuros
+    text-brand:     "brand.600"     # links, nav ativo, destaques de marca
+    text-danger:    "danger.600"
+    text-warning:   "warning.700"
+    text-success:   "success.700"
+
+    # Interactive
+    ring-focus:     "rgba(99,102,241,0.15)"   # anel de foco acessível
+    ring-danger:    "rgba(244,63,94,0.15)"
+
+# ─────────────────────────────────────────
+# TIPOGRAFIA
+# ─────────────────────────────────────────
+typography:
+  fontFamily:
+    sans: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    mono: "'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace"
+    # Mono: usado em valores monetários, IDs, métricas numéricas precisas
+
+  fontSize:
+    "2xs":  { size: "0.625rem",  lineHeight: "1rem"    }   # 10px — badges, labels compactos
+    "xs":   { size: "0.75rem",   lineHeight: "1rem"    }   # 12px — metadados, timestamps
+    "sm":   { size: "0.875rem",  lineHeight: "1.25rem" }   # 14px — corpo secundário, table cells
+    "base": { size: "1rem",      lineHeight: "1.5rem"  }   # 16px — corpo principal
+    "lg":   { size: "1.125rem",  lineHeight: "1.75rem" }   # 18px — subheadings
+    "xl":   { size: "1.25rem",   lineHeight: "1.75rem" }   # 20px — títulos de seção
+    "2xl":  { size: "1.5rem",    lineHeight: "2rem"    }   # 24px — títulos de página
+    "3xl":  { size: "1.875rem",  lineHeight: "2.25rem" }   # 30px — números KPI grandes
+    "4xl":  { size: "2.25rem",   lineHeight: "2.5rem"  }   # 36px — hero / splash metric
+
+  fontWeight:
+    regular:  400
+    medium:   500
+    semibold: 600
+    bold:     700
+
+  letterSpacing:
+    tight:  "-0.025em"   # headings grandes
+    normal: "0em"
+    wide:   "0.025em"    # labels uppercase (ex: BADGE, STATUS)
+    wider:  "0.05em"     # all-caps micro text
+
+  # Styles compostos para uso nos componentes
+  styles:
+    # Headings
+    h1: { size: "2xl",  weight: "semibold", tracking: "tight",  color: "text-primary" }
+    h2: { size: "xl",   weight: "semibold", tracking: "tight",  color: "text-primary" }
+    h3: { size: "lg",   weight: "semibold", tracking: "normal", color: "text-primary" }
+    h4: { size: "base", weight: "semibold", tracking: "normal", color: "text-primary" }
+
+    # Body
+    body-lg:  { size: "base", weight: "regular", color: "text-secondary" }
+    body:     { size: "sm",   weight: "regular", color: "text-secondary" }
+    body-sm:  { size: "xs",   weight: "regular", color: "text-tertiary"  }
+
+    # Special
+    label:    { size: "xs",  weight: "medium",  tracking: "wide",   color: "text-secondary" }
+    mono-sm:  { size: "sm",  weight: "medium",  family: "mono",     color: "text-primary" }
+    mono-xs:  { size: "xs",  weight: "regular", family: "mono",     color: "text-secondary" }
+    kpi:      { size: "3xl", weight: "semibold", tracking: "tight", family: "mono", color: "text-primary" }
+
+# ─────────────────────────────────────────
+# ESPAÇAMENTO
+# ─────────────────────────────────────────
+spacing:
+  # Escala base 4px (Tailwind padrão)
+  "0":    "0"
+  "px":   "1px"
+  "0.5":  "2px"
+  "1":    "4px"
+  "1.5":  "6px"
+  "2":    "8px"
+  "2.5":  "10px"
+  "3":    "12px"
+  "3.5":  "14px"
+  "4":    "16px"
+  "5":    "20px"
+  "6":    "24px"
+  "7":    "28px"
+  "8":    "32px"
+  "10":   "40px"
+  "12":   "48px"
+  "14":   "56px"
+  "16":   "64px"
+  "20":   "80px"
+  "24":   "96px"
+  "32":   "128px"
+
+  # Aliases de layout
+  component:
+    gap-xs:   "4px"    # entre ícone e label
+    gap-sm:   "8px"    # entre elementos relacionados
+    gap-md:   "16px"   # entre componentes na mesma seção
+    gap-lg:   "24px"   # entre seções
+    gap-xl:   "32px"   # entre blocos principais
+
+    padding-card:   "20px"     # padding interno de card
+    padding-input:  "10px 14px"
+    padding-button: "8px 16px" # md button
+    padding-page:   "24px"     # padding horizontal da página
+
+# ─────────────────────────────────────────
+# BORDER RADIUS
+# ─────────────────────────────────────────
+borderRadius:
+  none: "0"
+  xs:   "2px"    # badges compactos, indicadores
+  sm:   "4px"    # inputs, tags
+  md:   "6px"    # botões, cards internos
+  lg:   "8px"    # cards principais
+  xl:   "12px"   # modais, painéis
+  "2xl": "16px"  # large surface areas
+  full: "9999px" # pills, avatars, toggles
+
+  # Aliases
+  button:  "6px"
+  input:   "6px"
+  card:    "8px"
+  modal:   "12px"
+  badge:   "4px"
+  avatar:  "9999px"
+
+# ─────────────────────────────────────────
+# BORDERS
+# ─────────────────────────────────────────
+borders:
+  width:
+    "0": "0px"
+    "1": "1px"
+    "2": "2px"
+
+  style:
+    solid:  "solid"
+    dashed: "dashed"
+
+  # Aliases
+  card:   "1px solid zinc.200"
+  input:  "1px solid zinc.200"
+  input-focus: "1px solid brand.500"
+  input-error: "1px solid danger.500"
+  divider: "1px solid zinc.100"
+
+# ─────────────────────────────────────────
+# SOMBRAS
+# ─────────────────────────────────────────
+shadows:
+  none:  "none"
+  xs:    "0 1px 2px 0 rgba(0,0,0,0.04)"
+  sm:    "0 1px 3px 0 rgba(0,0,0,0.08), 0 1px 2px -1px rgba(0,0,0,0.06)"
+  md:    "0 4px 6px -1px rgba(0,0,0,0.08), 0 2px 4px -2px rgba(0,0,0,0.06)"
+  lg:    "0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04)"
+  xl:    "0 20px 25px -5px rgba(0,0,0,0.10), 0 8px 10px -6px rgba(0,0,0,0.04)"
+  inner: "inset 0 2px 4px 0 rgba(0,0,0,0.04)"
+
+  # Aliases semânticos
+  card:    "sm"     # sombra padrão de card
+  modal:   "xl"     # sombra de modal
+  dropdown: "lg"    # sombra de dropdown/popover
+  ring-brand: "0 0 0 3px rgba(99,102,241,0.15)"
+  ring-danger: "0 0 0 3px rgba(244,63,94,0.15)"
+
+# ─────────────────────────────────────────
+# TRANSITIONS
+# ─────────────────────────────────────────
+transitions:
+  fast:   "75ms ease"
+  normal: "150ms ease"
+  slow:   "300ms ease"
+  spring: "200ms cubic-bezier(0.34, 1.56, 0.64, 1)"
+
+# ─────────────────────────────────────────
+# BREAKPOINTS
+# ─────────────────────────────────────────
+breakpoints:
+  sm:   "375px"   # mobile
+  md:   "768px"   # tablet
+  lg:   "1024px"  # laptop
+  xl:   "1280px"  # desktop
+  "2xl": "1536px" # widescreen
+
+# ─────────────────────────────────────────
+# LAYOUT
+# ─────────────────────────────────────────
+layout:
+  # Sidebar
+  sidebar-width:           "240px"
+  sidebar-width-collapsed: "64px"
+
+  # Header
+  header-height: "56px"
+
+  # Content
+  content-max-width: "1200px"
+  content-padding:   "24px"
+
+  # Right panel (notes, details)
+  panel-width: "360px"
+
+  # Table
+  table-row-height:    "48px"
+  table-row-height-sm: "40px"
+
+# ─────────────────────────────────────────
+# Z-INDEX
+# ─────────────────────────────────────────
+zIndex:
+  below:    -1
+  base:     0
+  raised:   10
+  dropdown: 100
+  sticky:   200
+  overlay:  300
+  modal:    400
+  toast:    500
+
+# ─────────────────────────────────────────
+# ÍCONES
+# ─────────────────────────────────────────
+icons:
+  library: "lucide-react"
+  size:
+    xs:  "12px"
+    sm:  "14px"
+    md:  "16px"   # padrão em botões e nav
+    lg:  "20px"   # destaques e headers
+    xl:  "24px"   # empty states, onboarding
+    "2xl": "32px"
+
+# ─────────────────────────────────────────
+# INDICADORES DE STATUS DE VERBA
+# (específicos do domínio Advezo)
+# ─────────────────────────────────────────
+budget-status:
+  healthy:
+    range:     "0–60%"
+    color:     "success.500"
+    bg:        "success.50"
+    text:      "success.700"
+    label:     "Saudável"
+
+  normal:
+    range:     "61–75%"
+    color:     "success.500"
+    bg:        "success.50"
+    text:      "success.700"
+    label:     "Normal"
+
+  warning:
+    range:     "76–85%"
+    color:     "warning.500"
+    bg:        "warning.50"
+    text:      "warning.700"
+    label:     "Atenção"
+
+  critical:
+    range:     "86–95%"
+    color:     "danger.500"
+    bg:        "danger.50"
+    text:      "danger.700"
+    label:     "Crítico"
+
+  exceeded:
+    range:     ">95%"
+    color:     "danger.700"
+    bg:        "danger.100"
+    text:      "danger.900"
+    label:     "Esgotando"
+
+  paused:
+    color:     "zinc.400"
+    bg:        "zinc.100"
+    text:      "zinc.600"
+    label:     "Pausada"
+
+  inactive:
+    color:     "zinc.300"
+    bg:        "zinc.100"
+    text:      "zinc.500"
+    label:     "Inativa"
+
+  error:
+    color:     "danger.500"
+    bg:        "danger.50"
+    text:      "danger.700"
+    label:     "Erro"

@@ -1,0 +1,26 @@
+{
+  "name": "advezo-whatsapp-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone WhatsApp messaging service for Advezo. Requires Node.js >=18 and Chrome/Chromium.",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.108.0",
+    "express": "^4.21.2",
+    "node-cron": "^3.0.3",
+    "qrcode": "^1.5.4",
+    "whatsapp-web.js": "^1.26.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.8.3"
+  }
+}
