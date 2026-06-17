@@ -1,7 +1,7 @@
 import type { OAuthTokens, AdAccountInfo, Campaign, AdGroup, DailyStat } from './types'
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token'
-const GOOGLE_ADS_BASE = 'https://googleads.googleapis.com/v18'
+const GOOGLE_ADS_BASE = 'https://googleads.googleapis.com/v22'
 
 // ─── OAuth ───────────────────────────────────────────────────────────────────
 
@@ -61,12 +61,23 @@ export async function googleRefreshAccessToken(refreshToken: string): Promise<OA
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function adsHeaders(accessToken: string) {
-  return {
+function adsHeaders(accessToken: string, loginCustomerId?: string | null): Record<string, string> {
+  const headers: Record<string, string> = {
     'Authorization': `Bearer ${accessToken}`,
     'developer-token': process.env.GOOGLE_ADS_DEVELOPER_TOKEN!,
     'Content-Type': 'application/json',
   }
+  if (loginCustomerId) headers['login-customer-id'] = loginCustomerId
+  return headers
+}
+
+async function parseAdsJson(res: Response): Promise<Record<string, unknown>> {
+  const ct = res.headers.get('content-type') ?? ''
+  if (!ct.includes('application/json')) {
+    const text = await res.text()
+    throw new Error(`Google Ads API returned non-JSON (HTTP ${res.status}): ${text.slice(0, 200)}`)
+  }
+  return res.json() as Promise<Record<string, unknown>>
 }
 
 // ─── Account info ─────────────────────────────────────────────────────────────
@@ -75,7 +86,7 @@ export async function googleListAccessibleCustomers(accessToken: string): Promis
   const res = await fetch(`${GOOGLE_ADS_BASE}/customers:listAccessibleCustomers`, {
     headers: adsHeaders(accessToken),
   })
-  const data = await res.json() as Record<string, unknown>
+  const data = await parseAdsJson(res)
   if (!res.ok) {
     const errMsg = (data.error as Record<string, unknown>)?.message ?? JSON.stringify(data)
     throw new Error(`listAccessibleCustomers failed: ${errMsg}`)
@@ -88,10 +99,11 @@ export async function googleListAccessibleCustomers(accessToken: string): Promis
 export async function googleGetCustomerInfo(
   accessToken: string,
   customerId: string,
-): Promise<AdAccountInfo> {
+  loginCustomerId?: string | null,
+): Promise<AdAccountInfo & { manager: boolean }> {
   const res = await fetch(`${GOOGLE_ADS_BASE}/customers/${customerId}/googleAds:search`, {
     method: 'POST',
-    headers: adsHeaders(accessToken),
+    headers: adsHeaders(accessToken, loginCustomerId),
     body: JSON.stringify({
       query: `
         SELECT
@@ -99,13 +111,14 @@ export async function googleGetCustomerInfo(
           customer.descriptive_name,
           customer.currency_code,
           customer.time_zone,
-          customer.status
+          customer.status,
+          customer.manager
         FROM customer
         LIMIT 1
       `.trim(),
     }),
   })
-  const data = await res.json() as Record<string, unknown>
+  const data = await parseAdsJson(res)
   if (!res.ok) {
     const errMsg = (data.error as Record<string, unknown>)?.message ?? JSON.stringify(data)
     throw new Error(`Customer info failed: ${errMsg}`)
@@ -120,12 +133,56 @@ export async function googleGetCustomerInfo(
     status: mapGoogleCustomerStatus(customer.status as string),
     currency: customer.currencyCode as string | undefined,
     timezone: customer.timeZone as string | undefined,
+    manager: (customer.manager as boolean) ?? false,
   }
+}
+
+// List non-manager child accounts of an MCC. Requires login-customer-id = mccCustomerId.
+export async function googleListMCCChildAccounts(
+  accessToken: string,
+  mccCustomerId: string,
+): Promise<AdAccountInfo[]> {
+  const res = await fetch(`${GOOGLE_ADS_BASE}/customers/${mccCustomerId}/googleAds:search`, {
+    method: 'POST',
+    headers: adsHeaders(accessToken, mccCustomerId),
+    body: JSON.stringify({
+      query: `
+        SELECT
+          customer_client.id,
+          customer_client.descriptive_name,
+          customer_client.currency_code,
+          customer_client.time_zone,
+          customer_client.status,
+          customer_client.manager
+        FROM customer_client
+        WHERE customer_client.manager = false
+          AND customer_client.status = 'ENABLED'
+      `.trim(),
+    }),
+  })
+  const data = await parseAdsJson(res)
+  if (!res.ok) {
+    const errMsg = (data.error as Record<string, unknown>)?.message ?? JSON.stringify(data)
+    throw new Error(`listMCCChildAccounts failed for ${mccCustomerId}: ${errMsg}`)
+  }
+
+  const rows = (data.results as Record<string, unknown>[]) ?? []
+  return rows.map((row) => {
+    const cc = row.customerClient as Record<string, unknown> ?? {}
+    return {
+      externalId: String(cc.id),
+      name: (cc.descriptiveName as string) ?? `Customer ${cc.id}`,
+      status: mapGoogleCustomerStatus(cc.status as string),
+      currency: cc.currencyCode as string | undefined,
+      timezone: cc.timeZone as string | undefined,
+    }
+  })
 }
 
 export async function googleGetCurrentMonthSpend(
   accessToken: string,
   customerId: string,
+  loginCustomerId?: string | null,
 ): Promise<number> {
   const now = new Date()
   const firstDay = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
@@ -133,7 +190,7 @@ export async function googleGetCurrentMonthSpend(
 
   const res = await fetch(`${GOOGLE_ADS_BASE}/customers/${customerId}/googleAds:search`, {
     method: 'POST',
-    headers: adsHeaders(accessToken),
+    headers: adsHeaders(accessToken, loginCustomerId),
     body: JSON.stringify({
       query: `
         SELECT metrics.cost_micros
@@ -142,7 +199,7 @@ export async function googleGetCurrentMonthSpend(
       `.trim(),
     }),
   })
-  const data = await res.json() as Record<string, unknown>
+  const data = await parseAdsJson(res).catch(() => ({} as Record<string, unknown>))
   if (!res.ok) return 0
   const rows = (data.results as Record<string, unknown>[]) ?? []
   const totalMicros = rows.reduce((sum, r) => {
@@ -166,10 +223,11 @@ function mapGoogleCustomerStatus(status: string): AdAccountInfo['status'] {
 export async function googleGetCampaigns(
   accessToken: string,
   customerId: string,
+  loginCustomerId?: string | null,
 ): Promise<Campaign[]> {
   const res = await fetch(`${GOOGLE_ADS_BASE}/customers/${customerId}/googleAds:search`, {
     method: 'POST',
-    headers: adsHeaders(accessToken),
+    headers: adsHeaders(accessToken, loginCustomerId),
     body: JSON.stringify({
       query: `
         SELECT
@@ -187,7 +245,7 @@ export async function googleGetCampaigns(
       `.trim(),
     }),
   })
-  const data = await res.json() as Record<string, unknown>
+  const data = await parseAdsJson(res)
   if (!res.ok) throw new Error(`getCampaigns failed: ${JSON.stringify((data.error as unknown) ?? data)}`)
 
   return ((data.results as Record<string, unknown>[]) ?? []).map((row) => {
@@ -217,10 +275,11 @@ function mapGoogleCampaignStatus(status: string): Campaign['status'] {
 export async function googleGetAdGroups(
   accessToken: string,
   customerId: string,
+  loginCustomerId?: string | null,
 ): Promise<AdGroup[]> {
   const res = await fetch(`${GOOGLE_ADS_BASE}/customers/${customerId}/googleAds:search`, {
     method: 'POST',
-    headers: adsHeaders(accessToken),
+    headers: adsHeaders(accessToken, loginCustomerId),
     body: JSON.stringify({
       query: `
         SELECT
@@ -237,7 +296,7 @@ export async function googleGetAdGroups(
       `.trim(),
     }),
   })
-  const data = await res.json() as Record<string, unknown>
+  const data = await parseAdsJson(res)
   if (!res.ok) throw new Error(`getAdGroups failed: ${JSON.stringify((data.error as unknown) ?? data)}`)
 
   return ((data.results as Record<string, unknown>[]) ?? []).map((row) => {
@@ -267,10 +326,11 @@ function mapGoogleAdGroupStatus(status: string): AdGroup['status'] {
 export async function googleGetCampaignStats(
   accessToken: string,
   customerId: string,
+  loginCustomerId?: string | null,
 ): Promise<DailyStat[]> {
   const res = await fetch(`${GOOGLE_ADS_BASE}/customers/${customerId}/googleAds:search`, {
     method: 'POST',
-    headers: adsHeaders(accessToken),
+    headers: adsHeaders(accessToken, loginCustomerId),
     body: JSON.stringify({
       query: `
         SELECT
@@ -288,7 +348,7 @@ export async function googleGetCampaignStats(
       `.trim(),
     }),
   })
-  const data = await res.json() as Record<string, unknown>
+  const data = await parseAdsJson(res)
   if (!res.ok) throw new Error(`getCampaignStats failed: ${JSON.stringify((data.error as unknown) ?? data)}`)
 
   return ((data.results as Record<string, unknown>[]) ?? []).map((row) => {
