@@ -150,13 +150,27 @@ function mapMetaCampaignStatus(status: string): Campaign['status'] {
   }
 }
 
+function getConversionCount(actions: Record<string, string>[]): number {
+  const find = (type: string) => actions.find((a) => a.action_type === type)
+  const val = (a: Record<string, string> | undefined) => parseInt(a?.value ?? '0', 10)
+
+  // Each category: pick the most-specific type, never sum synonyms
+  const purchases = val(find('offsite_conversion.fb_pixel_purchase') ?? find('purchase'))
+  const leads = val(find('offsite_conversion.fb_pixel_lead') ?? find('lead') ?? find('onsite_conversion.lead_grouped'))
+  const messages = val(find('onsite_conversion.messaging_conversation_started_7d') ?? find('onsite_conversion.messaging_first_reply'))
+  const registrations = val(find('offsite_conversion.fb_pixel_complete_registration') ?? find('complete_registration'))
+  const applications = val(find('submit_application'))
+
+  return purchases + leads + messages + registrations + applications
+}
+
 export async function metaGetCampaignStats(
   accessToken: string,
   accountId: string,
 ): Promise<DailyStat[]> {
   const params = new URLSearchParams({
     level: 'campaign',
-    fields: 'campaign_id,spend,impressions,clicks,actions',
+    fields: 'campaign_id,spend,impressions,clicks,actions,action_values',
     date_preset: 'last_30d',
     time_increment: '1',
     limit: '500',
@@ -168,9 +182,7 @@ export async function metaGetCampaignStats(
 
   return ((data.data as Record<string, unknown>[]) ?? []).map((row) => {
     const actions = (row.actions as Record<string, string>[] | undefined) ?? []
-    const conversions = actions
-      .filter((a) => a.action_type === 'offsite_conversion.fb_pixel_purchase' || a.action_type === 'purchase')
-      .reduce((sum, a) => sum + parseInt(a.value ?? '0', 10), 0)
+    const actionValues = (row.action_values as Record<string, string>[] | undefined) ?? []
 
     return {
       campaignExternalId: row.campaign_id as string,
@@ -178,7 +190,8 @@ export async function metaGetCampaignStats(
       spend: parseFloat(row.spend as string ?? '0'),
       impressions: parseInt(row.impressions as string ?? '0', 10),
       clicks: parseInt(row.clicks as string ?? '0', 10),
-      conversions,
+      conversions: getConversionCount(actions),
+      platformData: { actions, action_values: actionValues },
     }
   })
 }

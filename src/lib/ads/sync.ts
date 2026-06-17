@@ -9,7 +9,6 @@ import {
 } from './meta'
 import {
   googleRefreshAccessToken,
-  googleGetCustomerInfo,
   googleGetCampaigns,
   googleGetAdGroups,
   googleGetCampaignStats,
@@ -91,9 +90,10 @@ export async function syncAccount(adAccountId: string): Promise<SyncAccountResul
       monthlySpend = await metaGetCurrentMonthSpend(accessToken, account.external_account_id)
     } else {
       const customerId = account.external_account_id
-      campaigns = await googleGetCampaigns(accessToken, customerId)
-      stats = await googleGetCampaignStats(accessToken, customerId)
-      monthlySpend = await googleGetCurrentMonthSpend(accessToken, customerId)
+      const loginCustomerId = account.login_customer_id ?? undefined
+      campaigns = await googleGetCampaigns(accessToken, customerId, loginCustomerId)
+      stats = await googleGetCampaignStats(accessToken, customerId, loginCustomerId)
+      monthlySpend = await googleGetCurrentMonthSpend(accessToken, customerId, loginCustomerId)
     }
 
     // ── Upsert campaigns ────────────────────────────────────────────────────────
@@ -118,7 +118,11 @@ export async function syncAccount(adAccountId: string): Promise<SyncAccountResul
         })),
         { onConflict: 'ad_account_id,external_id' }
       )
-      if (!upsertErr) campaignsSynced = campaigns.length
+      if (upsertErr) {
+        console.error('[sync] campaigns upsert error:', upsertErr)
+        throw new Error(`Campaigns upsert failed: ${upsertErr.message}`)
+      }
+      campaignsSynced = campaigns.length
     }
 
     // ── Upsert campaign stats ────────────────────────────────────────────────────
@@ -143,17 +147,20 @@ export async function syncAccount(adAccountId: string): Promise<SyncAccountResul
           impressions: s.impressions,
           clicks: s.clicks,
           conversions: s.conversions,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          platform_data: (s.platformData ?? null) as any,
         }))
 
       if (statRows.length > 0) {
-        await admin.from('campaign_stats').upsert(statRows, { onConflict: 'campaign_id,stat_date' })
+        const { error: statsErr } = await admin.from('campaign_stats').upsert(statRows, { onConflict: 'campaign_id,stat_date' })
+        if (statsErr) console.error('[sync] campaign_stats upsert error:', statsErr)
       }
     }
 
     // ── Sync ad groups (Google only) ─────────────────────────────────────────
     if (account.platform === 'google' && campaigns.length > 0) {
       try {
-        const adGroups = await googleGetAdGroups(accessToken, account.external_account_id)
+        const adGroups = await googleGetAdGroups(accessToken, account.external_account_id, account.login_customer_id ?? undefined)
         if (adGroups.length > 0) {
           const { data: campaignRows } = await admin
             .from('campaigns')

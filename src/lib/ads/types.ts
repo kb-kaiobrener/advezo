@@ -15,6 +15,7 @@ export interface AdAccountInfo {
   timezone?: string
   monthlySpend?: number       // in account currency
   monthlyBudget?: number
+  loginCustomerId?: string    // Google MCC customer ID when account is a child of a manager
 }
 
 export type AdAccountStatus = 'active' | 'expired' | 'error' | 'pending' | 'disconnected'
@@ -48,6 +49,7 @@ export interface DailyStat {
   impressions: number
   clicks: number
   conversions: number
+  platformData?: Record<string, unknown>
 }
 
 export type SyncErrorType =
