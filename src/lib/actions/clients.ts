@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/send'
 
 const createClientSchema = z.object({
+  workspace_id: z.string().uuid('Workspace inválido'),
   name: z.string().min(2, 'Nome deve ter ao menos 2 caracteres').max(100),
   email: z.string().email('E-mail inválido'),
   platforms: z.array(z.enum(['meta', 'google'])).min(1, 'Selecione ao menos uma plataforma'),
@@ -35,6 +36,7 @@ export async function createClientAction(
   if (!user) return { error: 'Não autorizado' }
 
   const raw = {
+    workspace_id: formData.get('workspace_id') as string,
     name: formData.get('name') as string,
     email: formData.get('email') as string,
     platforms: formData.getAll('platforms') as string[],
@@ -45,16 +47,28 @@ export async function createClientAction(
     return { error: null, fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]> }
   }
 
-  const { name, email, platforms } = parsed.data
+  const { workspace_id, name, email, platforms } = parsed.data
 
-  // Resolve workspace_id from the logged-in user
-  const { data: member } = await supabase
-    .from('workspace_members')
-    .select('workspace_id, role')
-    .eq('user_id', user.id)
-    .single()
+  // Authorize: super_admin (any workspace) OR owner of this specific workspace.
+  // Two parallel checks — whichever passes grants access.
+  const [{ data: superAdminRow }, { data: ownerRow }] = await Promise.all([
+    supabase
+      .from('workspace_members')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('role', 'super_admin')
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('workspace_members')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('workspace_id', workspace_id)
+      .eq('role', 'owner')
+      .maybeSingle(),
+  ])
 
-  if (!member || (member.role !== 'owner' && member.role !== 'super_admin')) {
+  if (!superAdminRow && !ownerRow) {
     return { error: 'Não autorizado' }
   }
 
@@ -62,16 +76,16 @@ export async function createClientAction(
   const { data: existing } = await supabase
     .from('clients')
     .select('id')
-    .eq('workspace_id', member.workspace_id!)
+    .eq('workspace_id', workspace_id)
     .eq('email', email)
-    .single()
+    .maybeSingle()
 
   if (existing) {
     return { error: null, fieldErrors: { email: ['Este e-mail já está cadastrado neste workspace.'] } }
   }
 
   const { error: insertError } = await supabase.from('clients').insert({
-    workspace_id: member.workspace_id!,
+    workspace_id,
     name,
     email,
     platforms,
@@ -80,7 +94,7 @@ export async function createClientAction(
 
   if (insertError) return { error: 'Erro ao cadastrar cliente. Tente novamente.' }
 
-  revalidatePath(`/workspace/${member.workspace_id}/clients`)
+  revalidatePath(`/workspace/${workspace_id}/clients`)
   return { error: null, success: true }
 }
 

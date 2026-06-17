@@ -136,6 +136,7 @@ export interface Database {
           account_timezone: string | null
           monthly_spend: number | null
           monthly_budget: number | null
+          login_customer_id: string | null
           created_at: string
         }
         Insert: {
@@ -157,6 +158,7 @@ export interface Database {
           account_timezone?: string | null
           monthly_spend?: number | null
           monthly_budget?: number | null
+          login_customer_id?: string | null
           created_at?: string
         }
         Update: {
@@ -173,6 +175,7 @@ export interface Database {
           account_timezone?: string | null
           monthly_spend?: number | null
           monthly_budget?: number | null
+          login_customer_id?: string | null
         }
         Relationships: []
       }
@@ -582,7 +585,7 @@ export interface Database {
         Row: {
           id: string
           client_id: string
-          connection_id: string
+          connection_id: string | null
           recipient_phone: string
           frequency: 'daily' | 'weekly' | 'monthly'
           send_hour: number
@@ -606,7 +609,7 @@ export interface Database {
           created_at?: string
         }
         Update: {
-          connection_id?: string
+          connection_id?: string | null
           recipient_phone?: string
           frequency?: 'daily' | 'weekly' | 'monthly'
           send_hour?: number

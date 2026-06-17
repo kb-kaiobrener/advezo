@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { AdAccountsSection } from './ad-accounts-section'
@@ -21,19 +22,23 @@ export default async function ClientDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string; clientId: string }>
-  searchParams: Promise<{ meta_oauth?: string; google_oauth?: string; count?: string; reason?: string }>
+  searchParams: Promise<{ meta_oauth?: string; google_oauth?: string; count?: string; reason?: string; }>
+
 }) {
   const { id: workspaceId, clientId } = await params
   const sp = await searchParams
   const supabase = await createClient()
+  const admin = createAdminClient()
 
-  const { data: client } = await supabase
+  // Use admin client to bypass RLS — the workspace layout already validated membership.
+  const { data: client, error: clientError } = await admin
     .from('clients')
-    .select('id, name, email, status, platforms, auth_user_id, created_at')
+    .select('id, name, email, status, platforms, auth_user_id, created_at, workspace_id')
     .eq('id', clientId)
     .eq('workspace_id', workspaceId)
     .single()
 
+  if (clientError) console.error('[client-detail] query error:', clientError)
   if (!client) notFound()
 
   const { data: adAccounts } = await supabase
@@ -183,6 +188,11 @@ export default async function ClientDetailPage({
         client={client}
         adAccounts={adAccounts ?? []}
         workspaceId={workspaceId}
+        openSelect={
+          sp.meta_oauth === 'select' ? 'meta'
+          : sp.google_oauth === 'select' ? 'google'
+          : null
+        }
       />
 
       {/* WhatsApp report section */}
@@ -233,6 +243,9 @@ export default async function ClientDetailPage({
 }
 
 function buildOAuthNotice(sp: Record<string, string | undefined>): { ok: boolean; message: string } | null {
+  // 'select' is handled by the AccountSelectModal — no banner needed
+  if (sp.meta_oauth === 'select' || sp.google_oauth === 'select') return null
+
   if (sp.meta_oauth === 'success') {
     return { ok: true, message: `${sp.count ?? 'Conta(s)'} Meta Ads conectada(s) com sucesso.` }
   }

@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import * as Dialog from '@radix-ui/react-dialog'
-import { CheckCircle2, MessageSquare, Phone, Plus, Trash2, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, MessageSquare, Phone, Plus, Trash2, X } from 'lucide-react'
 import {
   saveWhatsappReportConfigAction,
   deleteWhatsappReportConfigAction,
@@ -21,7 +21,7 @@ interface Connection {
 
 interface ReportConfig {
   id: string
-  connection_id: string
+  connection_id: string | null
   recipient_phone: string
   frequency: string
   send_hour: number
@@ -88,7 +88,7 @@ function ConfigForm({
         ) : (
           <select
             name="connectionId"
-            defaultValue={initialConfig?.connection_id ?? ''}
+            defaultValue={initialConfig?.connection_id ?? undefined}
             required
             className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
@@ -263,11 +263,12 @@ export function WhatsappReportSection({
       ) : (
         <ul className="space-y-2">
           {reportConfigs.map(cfg => {
-            const conn = connMap[cfg.connection_id]
+            const conn = cfg.connection_id ? connMap[cfg.connection_id] : undefined
+            const orphaned = cfg.connection_id === null
             return (
               <li
                 key={cfg.id}
-                className={`flex items-center justify-between rounded-lg border px-3 py-2.5 ${cfg.enabled ? 'border-zinc-200 bg-white' : 'border-zinc-100 bg-zinc-50'}`}
+                className={`flex items-center justify-between rounded-lg border px-3 py-2.5 ${orphaned ? 'border-warning-200 bg-warning-50' : cfg.enabled ? 'border-zinc-200 bg-white' : 'border-zinc-100 bg-zinc-50'}`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-0.5">
@@ -275,10 +276,19 @@ export function WhatsappReportSection({
                       <Phone className="h-3 w-3 inline mr-0.5 text-zinc-400" />
                       +{cfg.recipient_phone}
                     </span>
-                    {!cfg.enabled && <Badge variant="default" className="text-[10px]">Pausado</Badge>}
+                    {!cfg.enabled && !orphaned && <Badge variant="default" className="text-[10px]">Pausado</Badge>}
+                    {orphaned && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-warning-700 bg-warning-100 rounded px-1.5 py-0.5">
+                        <AlertTriangle className="h-2.5 w-2.5" />
+                        Conexão removida
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-zinc-400">
                     {scheduleSummary(cfg)}
+                    {orphaned && (
+                      <span className="ml-2 text-warning-600">· Edite para vincular uma conexão ativa</span>
+                    )}
                     {conn && (
                       <span className="ml-2 text-zinc-300">
                         · {conn.label ?? 'WhatsApp'}

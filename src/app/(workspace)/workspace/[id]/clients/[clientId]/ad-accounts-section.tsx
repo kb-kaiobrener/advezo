@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { useRouter, usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { AlertCircle, Banknote, CheckCircle2, Clock, Loader2, RefreshCw, Unlink, Wifi, WifiOff } from 'lucide-react'
+import { AlertCircle, Banknote, CheckCircle2, Clock, Loader2, RefreshCw, Wifi, WifiOff } from 'lucide-react'
 import { ERROR_TYPE_ACTIONS, type SyncErrorType } from '@/lib/ads/types'
 import type { BalanceResult } from '@/lib/ads/balance'
+import { AccountSelectModal } from '@/components/clients/account-select-modal'
 
 type AdAccount = {
   id: string
@@ -32,6 +33,7 @@ interface AdAccountsSectionProps {
   client: Client
   adAccounts: AdAccount[]
   workspaceId: string
+  openSelect?: 'meta' | 'google' | null
 }
 
 const META_ICON = (
@@ -99,17 +101,38 @@ function statusBadge(account: AdAccount) {
   )
 }
 
-export function AdAccountsSection({ client, adAccounts, workspaceId }: AdAccountsSectionProps) {
-  const router = useRouter()
-  const [syncing, setSyncing] = useState<string | null>(null)
-  const [accountBalances, setAccountBalances] = useState<Record<string, BalanceResult>>({})
-  const [isCheckingBalances, setIsCheckingBalances] = useState(false)
+export function AdAccountsSection({ client, adAccounts, workspaceId, openSelect }: AdAccountsSectionProps) {
+  const router   = useRouter()
+  const pathname = usePathname()
 
-  const metaAccounts = adAccounts.filter(a => a.platform === 'meta')
+  const [syncing,          setSyncing]          = useState<string | null>(null)
+  const [accountBalances,  setAccountBalances]  = useState<Record<string, BalanceResult>>({})
+  const [isCheckingBalances, setIsCheckingBalances] = useState(false)
+  const [metaSelectOpen,   setMetaSelectOpen]   = useState(false)
+  const [googleSelectOpen, setGoogleSelectOpen] = useState(false)
+
+  // Open the appropriate modal when redirected back from OAuth
+  useEffect(() => {
+    if (openSelect === 'meta')   setMetaSelectOpen(true)
+    if (openSelect === 'google') setGoogleSelectOpen(true)
+  }, [openSelect])
+
+  function handleSelectClose(platform: 'meta' | 'google') {
+    if (platform === 'meta')   setMetaSelectOpen(false)
+    if (platform === 'google') setGoogleSelectOpen(false)
+    // Remove ?meta_oauth=select / ?google_oauth=select from the URL
+    router.replace(pathname, { scroll: false })
+  }
+
+  function handleSelectSuccess(_count: number) {
+    router.refresh()
+  }
+
+  const metaAccounts   = adAccounts.filter(a => a.platform === 'meta')
   const googleAccounts = adAccounts.filter(a => a.platform === 'google')
 
-  const platforms = (client.platforms ?? ['meta', 'google']) as Array<'meta' | 'google'>
-  const wantsMeta = platforms.includes('meta')
+  const platforms   = (client.platforms ?? ['meta', 'google']) as Array<'meta' | 'google'>
+  const wantsMeta   = platforms.includes('meta')
   const wantsGoogle = platforms.includes('google')
 
   function connectUrl(platform: 'meta' | 'google') {
@@ -149,55 +172,70 @@ export function AdAccountsSection({ client, adAccounts, workspaceId }: AdAccount
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-zinc-900">Contas de anúncios</h2>
-        {adAccounts.length > 0 && (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={handleCheckBalances}
-            disabled={isCheckingBalances}
-          >
-            {isCheckingBalances
-              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              : <Banknote className="h-3.5 w-3.5" />
-            }
-            {isCheckingBalances ? 'Verificando…' : 'Verificar Saldos'}
-          </Button>
+    <>
+      <AccountSelectModal
+        platform="meta"
+        open={metaSelectOpen}
+        onOpenChange={(open) => { if (!open) handleSelectClose('meta') }}
+        onSuccess={handleSelectSuccess}
+      />
+      <AccountSelectModal
+        platform="google"
+        open={googleSelectOpen}
+        onOpenChange={(open) => { if (!open) handleSelectClose('google') }}
+        onSuccess={handleSelectSuccess}
+      />
+
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-zinc-900">Contas de anúncios</h2>
+          {adAccounts.length > 0 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleCheckBalances}
+              disabled={isCheckingBalances}
+            >
+              {isCheckingBalances
+                ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                : <Banknote className="h-3.5 w-3.5" />
+              }
+              {isCheckingBalances ? 'Verificando…' : 'Verificar Saldos'}
+            </Button>
+          )}
+        </div>
+
+        {/* Meta section */}
+        {wantsMeta && (
+          <PlatformSection
+            label="Meta Ads"
+            icon={META_ICON}
+            accounts={metaAccounts}
+            connectUrl={connectUrl('meta')}
+            syncing={syncing}
+            onSync={handleSync}
+            balances={accountBalances}
+          />
+        )}
+
+        {/* Google section */}
+        {wantsGoogle && (
+          <PlatformSection
+            label="Google Ads"
+            icon={GOOGLE_ICON}
+            accounts={googleAccounts}
+            connectUrl={connectUrl('google')}
+            syncing={syncing}
+            onSync={handleSync}
+            balances={accountBalances}
+          />
+        )}
+
+        {!wantsMeta && !wantsGoogle && (
+          <p className="text-sm text-zinc-500">Nenhuma plataforma configurada para este cliente.</p>
         )}
       </div>
-
-      {/* Meta section */}
-      {wantsMeta && (
-        <PlatformSection
-          label="Meta Ads"
-          icon={META_ICON}
-          accounts={metaAccounts}
-          connectUrl={connectUrl('meta')}
-          syncing={syncing}
-          onSync={handleSync}
-          balances={accountBalances}
-        />
-      )}
-
-      {/* Google section */}
-      {wantsGoogle && (
-        <PlatformSection
-          label="Google Ads"
-          icon={GOOGLE_ICON}
-          accounts={googleAccounts}
-          connectUrl={connectUrl('google')}
-          syncing={syncing}
-          onSync={handleSync}
-          balances={accountBalances}
-        />
-      )}
-
-      {!wantsMeta && !wantsGoogle && (
-        <p className="text-sm text-zinc-500">Nenhuma plataforma configurada para este cliente.</p>
-      )}
-    </div>
+    </>
   )
 }
 
@@ -289,7 +327,8 @@ function PlatformSection({
                   {account.account_name ?? account.external_account_id}
                 </p>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  ID: {account.external_account_id} · Sincronizado: {formatRelativeDate(account.last_synced_at)}
+                  ID: {account.external_account_id} · Sincronizado:{' '}
+                  <span suppressHydrationWarning>{formatRelativeDate(account.last_synced_at)}</span>
                 </p>
                 {account.last_error && (
                   <p className="text-xs text-danger-600 mt-1 flex items-center gap-1">
