@@ -2,6 +2,14 @@
 
 # dependencies
 /node_modules
+**/node_modules
+
+# WhatsApp service runtime data
+services/whatsapp/.wwebjs_auth/
+services/whatsapp/.wwebjs_cache/
+
+# Temporary output files
+sync-result.json
 /.pnp
 .pnp.*
 .yarn/*

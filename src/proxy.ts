@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-const PUBLIC_PATHS = ['/login', '/reset-password', '/auth', '/accept-invitation', '/t/']
+const PUBLIC_PATHS = ['/login', '/reset-password', '/auth', '/api/auth/', '/accept-invitation', '/t/', '/api/cron/']
 
 function isPublicPath(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname.startsWith(p))
