@@ -16,7 +16,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .from('workspace_members')
     .select('role')
     .eq('user_id', user.id)
-    .single()
+    .order('role', { ascending: false })
+    .limit(1)
+    .maybeSingle()
 
   if (member?.role !== 'super_admin') {
     redirect('/')

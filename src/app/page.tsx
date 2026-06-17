@@ -12,11 +12,15 @@ export default async function RootPage() {
     redirect('/login')
   }
 
+  // Order by role descending so super_admin > owner > client wins when a user
+  // has multiple workspace_members rows (e.g. super_admin + owner).
   const { data: member } = await supabase
     .from('workspace_members')
     .select('role, workspace_id')
     .eq('user_id', user.id)
-    .single()
+    .order('role', { ascending: false })
+    .limit(1)
+    .maybeSingle()
 
   if (!member) {
     redirect('/login')

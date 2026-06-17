@@ -1,27 +1,45 @@
 'use client'
 
-import { useActionState } from 'react'
-import { useFormStatus } from 'react-dom'
+import { useState } from 'react'
 import Link from 'next/link'
 import { Eye, EyeOff } from 'lucide-react'
-import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { loginAction, type AuthActionState } from '@/lib/actions/auth'
-
-function SubmitButton() {
-  const { pending } = useFormStatus()
-  return (
-    <Button type="submit" className="w-full" loading={pending} size="lg">
-      {pending ? 'Entrando…' : 'Entrar'}
-    </Button>
-  )
-}
 
 export default function LoginPage() {
-  const [state, action] = useActionState<AuthActionState, FormData>(loginAction, { error: null })
+  const [email, setEmail]               = useState('')
+  const [password, setPassword]         = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading]           = useState(false)
+  const [error, setError]               = useState<string | null>(null)
+
+  async function doLogin() {
+    setError(null)
+    setLoading(true)
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+      const data = await res.json() as { error?: string }
+      if (!res.ok) {
+        setError(data.error ?? 'Erro ao entrar. Tente novamente.')
+        return
+      }
+      window.location.href = '/'
+    } catch {
+      setError('Erro de conexão. Verifique sua internet e tente novamente.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    doLogin()
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4">
@@ -38,13 +56,13 @@ export default function LoginPage() {
         {/* Card */}
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
           {/* Error banner */}
-          {state.error && (
+          {error && (
             <div className="mb-4 rounded-md bg-danger-50 border border-danger-200 px-3 py-2.5">
-              <p className="text-sm text-danger-700">{state.error}</p>
+              <p className="text-sm text-danger-700">{error}</p>
             </div>
           )}
 
-          <form action={action} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {/* Email */}
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
@@ -52,14 +70,13 @@ export default function LoginPage() {
                 id="email"
                 name="email"
                 type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
                 placeholder="seu@email.com"
                 autoComplete="email"
                 autoFocus
-                error={!!state.fieldErrors?.email}
+                required
               />
-              {state.fieldErrors?.email && (
-                <p className="text-xs text-danger-600">{state.fieldErrors.email[0]}</p>
-              )}
             </div>
 
             {/* Password */}
@@ -78,14 +95,16 @@ export default function LoginPage() {
                   id="password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
                   placeholder="Mínimo 8 caracteres"
                   autoComplete="current-password"
-                  error={!!state.fieldErrors?.password}
                   className="pr-10"
+                  required
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((v) => !v)}
+                  onClick={() => setShowPassword(v => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
                   tabIndex={-1}
                   aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
@@ -93,12 +112,11 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {state.fieldErrors?.password && (
-                <p className="text-xs text-danger-600">{state.fieldErrors.password[0]}</p>
-              )}
             </div>
 
-            <SubmitButton />
+            <Button type="button" onClick={doLogin} className="w-full" loading={loading} size="lg">
+              {loading ? 'Entrando…' : 'Entrar'}
+            </Button>
           </form>
 
           {/* Divider */}

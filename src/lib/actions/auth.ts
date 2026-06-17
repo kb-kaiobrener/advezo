@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 const LoginSchema = z.object({
@@ -12,6 +13,7 @@ const LoginSchema = z.object({
 export interface AuthActionState {
   error: string | null
   fieldErrors?: Record<string, string[]>
+  success?: boolean
 }
 
 export async function loginAction(
@@ -38,7 +40,8 @@ export async function loginAction(
     return { error: 'Email ou senha inválidos. Verifique suas credenciais.' }
   }
 
-  redirect('/')
+  revalidatePath('/', 'layout')
+  return { error: null, success: true }
 }
 
 export async function signOutAction() {

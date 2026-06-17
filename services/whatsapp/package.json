@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Standalone WhatsApp messaging service for Advezo. Requires Node.js >=18 and Chrome/Chromium.",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
@@ -11,6 +13,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.0",
+    "dotenv": "^17.4.2",
     "express": "^4.21.2",
     "node-cron": "^3.0.3",
     "qrcode": "^1.5.4",

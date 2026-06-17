@@ -29,7 +29,7 @@ const PLATFORMS = [
   { value: 'google', label: 'Google Ads' },
 ]
 
-export function CreateClientDialog({ open, onOpenChange }: Props) {
+export function CreateClientDialog({ open, onOpenChange, workspaceId }: Props) {
   const [state, action] = useActionState(createClientAction, initialState)
 
   useEffect(() => {
@@ -47,6 +47,7 @@ export function CreateClientDialog({ open, onOpenChange }: Props) {
         </DialogHeader>
 
         <form action={action}>
+          <input type="hidden" name="workspace_id" value={workspaceId} />
           <DialogBody className="space-y-4">
             {state.error && (
               <p className="rounded-md bg-danger-50 px-3 py-2 text-sm text-danger-700">{state.error}</p>
